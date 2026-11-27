@@ -1,0 +1,7056 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RESET Store — Firebase Cloud Firestore Gateway API",
+    "description": "Read-only Fastify v5 + TypeScript + Zod gateway reading non-PII mirrored RESET Store collections from Google Cloud Firestore (`reset-store-ecommerce`, `asia-southeast1`) with short-TTL singleflight caching and `X-API-Key` isolation for back-office collections.",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Service API key configured via GATEWAY_API_KEY"
+      }
+    },
+    "schemas": {
+      "ApiErrorResponseInput": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "VALIDATION_ERROR",
+              "BAD_REQUEST",
+              "RATE_LIMITED",
+              "FIRESTORE_UNAVAILABLE",
+              "SERVER_ERROR"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "success",
+          "source",
+          "message",
+          "code"
+        ]
+      },
+      "PaginationMetaInput": {
+        "type": "object",
+        "properties": {
+          "current_page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "last_page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more_pages": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current_page",
+          "last_page",
+          "per_page",
+          "total",
+          "from",
+          "to",
+          "has_more_pages"
+        ]
+      },
+      "HealthResponseInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "const": "reset-firebase-gateway"
+          },
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "database_id": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "firestore_connected": {
+            "type": "boolean"
+          },
+          "cache_enabled": {
+            "type": "boolean"
+          },
+          "cache_entries": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "uptime_seconds": {
+            "type": "number"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "source",
+          "project_id",
+          "database_id",
+          "region",
+          "firestore_connected",
+          "cache_enabled",
+          "cache_entries",
+          "uptime_seconds",
+          "timestamp"
+        ]
+      },
+      "CategoryDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "name_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "products_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_en",
+          "name_km",
+          "slug",
+          "description",
+          "description_en",
+          "description_km",
+          "image_url",
+          "sort_order"
+        ]
+      },
+      "ProductCardDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "name_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sku_prefix": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "name_en": {
+                    "type": "string"
+                  },
+                  "name_km": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "name_en",
+                  "name_km",
+                  "slug"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_image_url": {
+            "type": "string"
+          },
+          "base_price_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "compare_at_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formatted_price": {
+            "type": "string"
+          },
+          "formatted_compare_at_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "converted_price": {
+            "type": "number"
+          },
+          "converted_compare_at_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "is_on_sale": {
+            "type": "boolean"
+          },
+          "is_featured": {
+            "type": "boolean"
+          },
+          "is_new_arrival": {
+            "type": "boolean"
+          },
+          "is_best_seller": {
+            "type": "boolean"
+          },
+          "is_in_stock": {
+            "type": "boolean"
+          },
+          "total_stock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "average_rating": {
+            "type": "number"
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_en",
+          "name_km",
+          "slug",
+          "sku_prefix",
+          "tagline",
+          "tagline_en",
+          "tagline_km",
+          "category",
+          "primary_image_url",
+          "base_price_cents",
+          "compare_at_price_cents",
+          "formatted_price",
+          "formatted_compare_at_price",
+          "converted_price",
+          "converted_compare_at_price",
+          "is_on_sale",
+          "is_featured",
+          "is_new_arrival",
+          "is_best_seller",
+          "is_in_stock",
+          "total_stock",
+          "average_rating",
+          "review_count",
+          "colors"
+        ]
+      },
+      "ProductDetailDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "name_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sku_prefix": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "name_en": {
+                    "type": "string"
+                  },
+                  "name_km": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "name_en",
+                  "name_km",
+                  "slug"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_image_url": {
+            "type": "string"
+          },
+          "base_price_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "compare_at_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formatted_price": {
+            "type": "string"
+          },
+          "formatted_compare_at_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "converted_price": {
+            "type": "number"
+          },
+          "converted_compare_at_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "is_on_sale": {
+            "type": "boolean"
+          },
+          "is_featured": {
+            "type": "boolean"
+          },
+          "is_new_arrival": {
+            "type": "boolean"
+          },
+          "is_best_seller": {
+            "type": "boolean"
+          },
+          "is_in_stock": {
+            "type": "boolean"
+          },
+          "total_stock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "average_rating": {
+            "type": "number"
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ]
+            }
+          },
+          "description": {
+            "type": "string"
+          },
+          "description_en": {
+            "type": "string"
+          },
+          "description_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "image_url": {
+                  "type": "string"
+                },
+                "alt_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "is_primary": {
+                  "type": "boolean"
+                },
+                "sort_order": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "image_url",
+                "alt_text",
+                "is_primary",
+                "sort_order"
+              ]
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "color_code": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "formatted_price": {
+                  "type": "string"
+                },
+                "converted_price": {
+                  "type": "number"
+                },
+                "stock_quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "reserved_quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "available_stock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "is_in_stock": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "product_id",
+                "sku",
+                "size",
+                "color",
+                "color_code",
+                "label",
+                "price_cents",
+                "formatted_price",
+                "converted_price",
+                "stock_quantity",
+                "reserved_quantity",
+                "available_stock",
+                "is_in_stock"
+              ]
+            }
+          },
+          "available_sizes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "available_colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ]
+            }
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "fabric": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "care": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "shipping": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "fabric",
+              "care",
+              "fit",
+              "shipping"
+            ]
+          },
+          "detail_tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "description",
+                    "fabric",
+                    "care",
+                    "fit",
+                    "shipping"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "title",
+                "content"
+              ]
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirebaseReviewDtoInput"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_en",
+          "name_km",
+          "slug",
+          "sku_prefix",
+          "tagline",
+          "tagline_en",
+          "tagline_km",
+          "category",
+          "primary_image_url",
+          "base_price_cents",
+          "compare_at_price_cents",
+          "formatted_price",
+          "formatted_compare_at_price",
+          "converted_price",
+          "converted_compare_at_price",
+          "is_on_sale",
+          "is_featured",
+          "is_new_arrival",
+          "is_best_seller",
+          "is_in_stock",
+          "total_stock",
+          "average_rating",
+          "review_count",
+          "colors",
+          "description",
+          "description_en",
+          "description_km",
+          "images",
+          "variants",
+          "available_sizes",
+          "available_colors",
+          "details",
+          "detail_tabs",
+          "reviews"
+        ]
+      },
+      "FirebaseReviewDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "product_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "user_id": {
+            "type": "null"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              },
+              {
+                "type": "number",
+                "const": 3
+              },
+              {
+                "type": "number",
+                "const": 4
+              },
+              {
+                "type": "number",
+                "const": 5
+              }
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "is_verified_purchase": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "formatted_date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "user_id",
+          "author_name",
+          "rating",
+          "title",
+          "body",
+          "is_verified_purchase",
+          "created_at",
+          "formatted_date"
+        ]
+      },
+      "StoreBootstrapSettingsDtoInput": {
+        "type": "object",
+        "properties": {
+          "store_name": {
+            "type": "string"
+          },
+          "store_tagline": {
+            "type": "string"
+          },
+          "store_tagline_km": {
+            "type": "string"
+          },
+          "store_email": {
+            "type": "string"
+          },
+          "store_phone": {
+            "type": "string"
+          },
+          "store_address": {
+            "type": "string"
+          },
+          "announcement_banner_en": {
+            "type": "string"
+          },
+          "announcement_banner_km": {
+            "type": "string"
+          },
+          "announcement_banner": {
+            "type": "string"
+          },
+          "exchange_rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "free_shipping_threshold": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_free_shipping_threshold": {
+            "type": "string"
+          },
+          "express_shipping_fee_khr": {
+            "type": "number",
+            "const": 12000
+          },
+          "express_shipping_province": {
+            "type": "string",
+            "const": "Phnom Penh"
+          },
+          "province_shipping_fees": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "provinces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bakong_mock": {
+            "type": "boolean"
+          },
+          "bakong_currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "qr_ttl_seconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "store_name",
+          "store_tagline",
+          "store_tagline_km",
+          "store_email",
+          "store_phone",
+          "store_address",
+          "announcement_banner_en",
+          "announcement_banner_km",
+          "announcement_banner",
+          "exchange_rate",
+          "free_shipping_threshold",
+          "formatted_free_shipping_threshold",
+          "express_shipping_fee_khr",
+          "express_shipping_province",
+          "province_shipping_fees",
+          "provinces",
+          "bakong_mock",
+          "bakong_currency",
+          "qr_ttl_seconds"
+        ]
+      },
+      "BootstrapResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "km"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/StoreBootstrapSettingsDtoInput"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDtoInput"
+            }
+          },
+          "size_guide": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "fit_note_title": {
+                "type": "string"
+              },
+              "fit_note_body": {
+                "type": "string"
+              },
+              "tip": {
+                "type": "string"
+              },
+              "tables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "tees",
+                        "hoodies"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "object",
+                      "properties": {
+                        "size": {
+                          "type": "string"
+                        },
+                        "chest": {
+                          "type": "string"
+                        },
+                        "length": {
+                          "type": "string"
+                        },
+                        "shoulder": {
+                          "type": "string"
+                        },
+                        "sleeve": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "size",
+                        "chest",
+                        "length",
+                        "shoulder",
+                        "sleeve"
+                      ]
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "string"
+                          },
+                          "chest_cm": {
+                            "type": "number"
+                          },
+                          "length_cm": {
+                            "type": "number"
+                          },
+                          "shoulder_cm": {
+                            "type": "number"
+                          },
+                          "sleeve_cm": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "size",
+                          "chest_cm",
+                          "length_cm",
+                          "shoulder_cm",
+                          "sleeve_cm"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "columns",
+                    "rows"
+                  ]
+                }
+              },
+              "how_to_measure_title": {
+                "type": "string"
+              },
+              "how_to_measure": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "chest",
+                        "length",
+                        "shoulder",
+                        "sleeve"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "description"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "title",
+              "subtitle",
+              "fit_note_title",
+              "fit_note_body",
+              "tip",
+              "tables",
+              "how_to_measure_title",
+              "how_to_measure"
+            ]
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "enum": [
+                    "about",
+                    "faq",
+                    "shipping",
+                    "privacy",
+                    "terms",
+                    "size-guide"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "endpoint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "title",
+                "subtitle",
+                "endpoint"
+              ]
+            }
+          },
+          "authenticated": {
+            "type": "boolean",
+            "const": false
+          },
+          "user": {
+            "type": "null"
+          },
+          "cart": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "locale",
+          "currency",
+          "settings",
+          "categories",
+          "size_guide",
+          "pages",
+          "authenticated",
+          "user",
+          "cart"
+        ]
+      },
+      "HomeResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDtoInput"
+            }
+          },
+          "featured_products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDtoInput"
+            }
+          },
+          "new_arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDtoInput"
+            }
+          },
+          "best_sellers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDtoInput"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "categories",
+          "featured_products",
+          "new_arrivals",
+          "best_sellers"
+        ]
+      },
+      "ProductsResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDtoInput"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMetaInput"
+          },
+          "facets": {
+            "type": "object",
+            "properties": {
+              "all_products_count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "products_count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "products_count"
+                  ]
+                }
+              },
+              "available_sizes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "available_colors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "color_code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "color_code"
+                  ]
+                }
+              },
+              "active_filter_count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "KHR",
+                  "USD"
+                ]
+              },
+              "exchange_rate": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "all_products_count",
+              "categories",
+              "available_sizes",
+              "available_colors",
+              "active_filter_count",
+              "currency",
+              "exchange_rate"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "data",
+          "meta",
+          "facets"
+        ]
+      },
+      "ProductDetailResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductDetailDtoInput"
+          },
+          "has_purchased": {
+            "type": "boolean",
+            "const": false
+          },
+          "in_wishlist": {
+            "type": "boolean",
+            "const": false
+          },
+          "related_products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDtoInput"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "product",
+          "has_purchased",
+          "in_wishlist",
+          "related_products"
+        ]
+      },
+      "SearchSuggestResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "query": {
+            "type": "string"
+          },
+          "popular_searches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "slug"
+              ]
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "image_url": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "compare_at_price": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "compare_at_price_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "is_in_stock": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "image_url",
+                "price",
+                "compare_at_price",
+                "price_cents",
+                "compare_at_price_cents",
+                "category",
+                "is_in_stock"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "query",
+          "popular_searches",
+          "categories",
+          "products",
+          "total"
+        ]
+      },
+      "FirestoreOrderMirrorDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "packed",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "expired",
+              "refunded"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "exchange_rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "subtotal_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "discount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "discount_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shipping_fee_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "shipping_method": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "express"
+            ]
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total_charged_currency_amount": {
+            "type": "number"
+          },
+          "province": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "shipping_carrier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tracking_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shipped_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelled_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "status_color": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "success",
+              "info",
+              "primary",
+              "danger",
+              "gray"
+            ]
+          },
+          "formatted_subtotal": {
+            "type": "string"
+          },
+          "formatted_discount": {
+            "type": "string"
+          },
+          "formatted_shipping": {
+            "type": "string"
+          },
+          "formatted_total": {
+            "type": "string"
+          },
+          "formatted_charged_total": {
+            "type": "string"
+          },
+          "equivalent_khr_amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_equivalent_khr": {
+            "type": "string"
+          },
+          "equivalent_usd_amount": {
+            "type": "number"
+          },
+          "formatted_equivalent_usd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "currency",
+          "exchange_rate",
+          "subtotal_cents",
+          "discount_cents",
+          "discount_code",
+          "shipping_fee_cents",
+          "shipping_method",
+          "total_cents",
+          "total_charged_currency_amount",
+          "province",
+          "items_count",
+          "shipping_carrier",
+          "tracking_number",
+          "paid_at",
+          "shipped_at",
+          "delivered_at",
+          "cancelled_at",
+          "updated_at",
+          "status_label",
+          "status_color",
+          "formatted_subtotal",
+          "formatted_discount",
+          "formatted_shipping",
+          "formatted_total",
+          "formatted_charged_total",
+          "equivalent_khr_amount",
+          "formatted_equivalent_khr",
+          "equivalent_usd_amount",
+          "formatted_equivalent_usd"
+        ]
+      },
+      "FirestorePaymentMirrorDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "order_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "order_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "const": "bakong_khqr"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "expired",
+              "failed"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "formatted_amount": {
+            "type": "string"
+          },
+          "is_expired": {
+            "type": "boolean"
+          },
+          "time_remaining_seconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "order_number",
+          "provider",
+          "currency",
+          "amount",
+          "status",
+          "expires_at",
+          "paid_at",
+          "updated_at",
+          "status_label",
+          "formatted_amount",
+          "is_expired",
+          "time_remaining_seconds"
+        ]
+      },
+      "FirestoreDiscountDtoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed_amount",
+              "free_shipping"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "min_spend_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "used_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "formatted_value": {
+            "type": "string"
+          },
+          "formatted_min_spend": {
+            "type": "string"
+          },
+          "is_currently_valid": {
+            "type": "boolean"
+          },
+          "remaining_uses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "value",
+          "min_spend_cents",
+          "max_uses",
+          "used_count",
+          "starts_at",
+          "expires_at",
+          "is_active",
+          "updated_at",
+          "formatted_value",
+          "formatted_min_spend",
+          "is_currently_valid",
+          "remaining_uses"
+        ]
+      },
+      "ValidateDiscountResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NOT_FOUND",
+                  "INACTIVE",
+                  "NOT_STARTED",
+                  "EXPIRED",
+                  "USAGE_LIMIT_REACHED",
+                  "MIN_SPEND_NOT_MET"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirestoreDiscountDtoInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calculated_discount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_calculated_discount": {
+            "type": "string"
+          },
+          "min_spend_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_min_spend": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "valid",
+          "reason",
+          "code",
+          "discount",
+          "calculated_discount_cents",
+          "formatted_calculated_discount",
+          "min_spend_cents",
+          "formatted_min_spend"
+        ]
+      },
+      "CacheInvalidateResponseInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "invalidated_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "all",
+                "categories",
+                "products",
+                "settings",
+                "reviews",
+                "orders",
+                "payments",
+                "discounts",
+                "bootstrap",
+                "home"
+              ]
+            }
+          },
+          "cleared_entries": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "invalidated_scopes",
+          "cleared_entries",
+          "timestamp"
+        ]
+      },
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "VALIDATION_ERROR",
+              "BAD_REQUEST",
+              "RATE_LIMITED",
+              "FIRESTORE_UNAVAILABLE",
+              "SERVER_ERROR"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "success",
+          "source",
+          "message",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "properties": {
+          "current_page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "last_page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more_pages": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current_page",
+          "last_page",
+          "per_page",
+          "total",
+          "from",
+          "to",
+          "has_more_pages"
+        ],
+        "additionalProperties": false
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "const": "reset-firebase-gateway"
+          },
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "database_id": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "firestore_connected": {
+            "type": "boolean"
+          },
+          "cache_enabled": {
+            "type": "boolean"
+          },
+          "cache_entries": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "uptime_seconds": {
+            "type": "number"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "source",
+          "project_id",
+          "database_id",
+          "region",
+          "firestore_connected",
+          "cache_enabled",
+          "cache_entries",
+          "uptime_seconds",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      },
+      "CategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "name_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "products_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_en",
+          "name_km",
+          "slug",
+          "description",
+          "description_en",
+          "description_km",
+          "image_url",
+          "sort_order"
+        ],
+        "additionalProperties": false
+      },
+      "ProductCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "name_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sku_prefix": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "name_en": {
+                    "type": "string"
+                  },
+                  "name_km": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "name_en",
+                  "name_km",
+                  "slug"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_image_url": {
+            "type": "string"
+          },
+          "base_price_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "compare_at_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formatted_price": {
+            "type": "string"
+          },
+          "formatted_compare_at_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "converted_price": {
+            "type": "number"
+          },
+          "converted_compare_at_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "is_on_sale": {
+            "type": "boolean"
+          },
+          "is_featured": {
+            "type": "boolean"
+          },
+          "is_new_arrival": {
+            "type": "boolean"
+          },
+          "is_best_seller": {
+            "type": "boolean"
+          },
+          "is_in_stock": {
+            "type": "boolean"
+          },
+          "total_stock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "average_rating": {
+            "type": "number"
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_en",
+          "name_km",
+          "slug",
+          "sku_prefix",
+          "tagline",
+          "tagline_en",
+          "tagline_km",
+          "category",
+          "primary_image_url",
+          "base_price_cents",
+          "compare_at_price_cents",
+          "formatted_price",
+          "formatted_compare_at_price",
+          "converted_price",
+          "converted_compare_at_price",
+          "is_on_sale",
+          "is_featured",
+          "is_new_arrival",
+          "is_best_seller",
+          "is_in_stock",
+          "total_stock",
+          "average_rating",
+          "review_count",
+          "colors"
+        ],
+        "additionalProperties": false
+      },
+      "ProductDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "name_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sku_prefix": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "name_en": {
+                    "type": "string"
+                  },
+                  "name_km": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "name_en",
+                  "name_km",
+                  "slug"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_image_url": {
+            "type": "string"
+          },
+          "base_price_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "compare_at_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formatted_price": {
+            "type": "string"
+          },
+          "formatted_compare_at_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "converted_price": {
+            "type": "number"
+          },
+          "converted_compare_at_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "is_on_sale": {
+            "type": "boolean"
+          },
+          "is_featured": {
+            "type": "boolean"
+          },
+          "is_new_arrival": {
+            "type": "boolean"
+          },
+          "is_best_seller": {
+            "type": "boolean"
+          },
+          "is_in_stock": {
+            "type": "boolean"
+          },
+          "total_stock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "average_rating": {
+            "type": "number"
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "description": {
+            "type": "string"
+          },
+          "description_en": {
+            "type": "string"
+          },
+          "description_km": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "image_url": {
+                  "type": "string"
+                },
+                "alt_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "is_primary": {
+                  "type": "boolean"
+                },
+                "sort_order": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "image_url",
+                "alt_text",
+                "is_primary",
+                "sort_order"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "color_code": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "formatted_price": {
+                  "type": "string"
+                },
+                "converted_price": {
+                  "type": "number"
+                },
+                "stock_quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "reserved_quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "available_stock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "is_in_stock": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "product_id",
+                "sku",
+                "size",
+                "color",
+                "color_code",
+                "label",
+                "price_cents",
+                "formatted_price",
+                "converted_price",
+                "stock_quantity",
+                "reserved_quantity",
+                "available_stock",
+                "is_in_stock"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "available_sizes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "available_colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "fabric": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "care": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "shipping": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "fabric",
+              "care",
+              "fit",
+              "shipping"
+            ],
+            "additionalProperties": false
+          },
+          "detail_tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "description",
+                    "fabric",
+                    "care",
+                    "fit",
+                    "shipping"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "title",
+                "content"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirebaseReviewDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_en",
+          "name_km",
+          "slug",
+          "sku_prefix",
+          "tagline",
+          "tagline_en",
+          "tagline_km",
+          "category",
+          "primary_image_url",
+          "base_price_cents",
+          "compare_at_price_cents",
+          "formatted_price",
+          "formatted_compare_at_price",
+          "converted_price",
+          "converted_compare_at_price",
+          "is_on_sale",
+          "is_featured",
+          "is_new_arrival",
+          "is_best_seller",
+          "is_in_stock",
+          "total_stock",
+          "average_rating",
+          "review_count",
+          "colors",
+          "description",
+          "description_en",
+          "description_km",
+          "images",
+          "variants",
+          "available_sizes",
+          "available_colors",
+          "details",
+          "detail_tabs",
+          "reviews"
+        ],
+        "additionalProperties": false
+      },
+      "FirebaseReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "product_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "user_id": {
+            "type": "null"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              },
+              {
+                "type": "number",
+                "const": 3
+              },
+              {
+                "type": "number",
+                "const": 4
+              },
+              {
+                "type": "number",
+                "const": 5
+              }
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "is_verified_purchase": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "formatted_date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "user_id",
+          "author_name",
+          "rating",
+          "title",
+          "body",
+          "is_verified_purchase",
+          "created_at",
+          "formatted_date"
+        ],
+        "additionalProperties": false
+      },
+      "StoreBootstrapSettingsDto": {
+        "type": "object",
+        "properties": {
+          "store_name": {
+            "type": "string"
+          },
+          "store_tagline": {
+            "type": "string"
+          },
+          "store_tagline_km": {
+            "type": "string"
+          },
+          "store_email": {
+            "type": "string"
+          },
+          "store_phone": {
+            "type": "string"
+          },
+          "store_address": {
+            "type": "string"
+          },
+          "announcement_banner_en": {
+            "type": "string"
+          },
+          "announcement_banner_km": {
+            "type": "string"
+          },
+          "announcement_banner": {
+            "type": "string"
+          },
+          "exchange_rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "free_shipping_threshold": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_free_shipping_threshold": {
+            "type": "string"
+          },
+          "express_shipping_fee_khr": {
+            "type": "number",
+            "const": 12000
+          },
+          "express_shipping_province": {
+            "type": "string",
+            "const": "Phnom Penh"
+          },
+          "province_shipping_fees": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "provinces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bakong_mock": {
+            "type": "boolean"
+          },
+          "bakong_currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "qr_ttl_seconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "store_name",
+          "store_tagline",
+          "store_tagline_km",
+          "store_email",
+          "store_phone",
+          "store_address",
+          "announcement_banner_en",
+          "announcement_banner_km",
+          "announcement_banner",
+          "exchange_rate",
+          "free_shipping_threshold",
+          "formatted_free_shipping_threshold",
+          "express_shipping_fee_khr",
+          "express_shipping_province",
+          "province_shipping_fees",
+          "provinces",
+          "bakong_mock",
+          "bakong_currency",
+          "qr_ttl_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "BootstrapResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "km"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/StoreBootstrapSettingsDto"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDto"
+            }
+          },
+          "size_guide": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "fit_note_title": {
+                "type": "string"
+              },
+              "fit_note_body": {
+                "type": "string"
+              },
+              "tip": {
+                "type": "string"
+              },
+              "tables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "tees",
+                        "hoodies"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "object",
+                      "properties": {
+                        "size": {
+                          "type": "string"
+                        },
+                        "chest": {
+                          "type": "string"
+                        },
+                        "length": {
+                          "type": "string"
+                        },
+                        "shoulder": {
+                          "type": "string"
+                        },
+                        "sleeve": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "size",
+                        "chest",
+                        "length",
+                        "shoulder",
+                        "sleeve"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "string"
+                          },
+                          "chest_cm": {
+                            "type": "number"
+                          },
+                          "length_cm": {
+                            "type": "number"
+                          },
+                          "shoulder_cm": {
+                            "type": "number"
+                          },
+                          "sleeve_cm": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "size",
+                          "chest_cm",
+                          "length_cm",
+                          "shoulder_cm",
+                          "sleeve_cm"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "columns",
+                    "rows"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "how_to_measure_title": {
+                "type": "string"
+              },
+              "how_to_measure": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "chest",
+                        "length",
+                        "shoulder",
+                        "sleeve"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "description"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "title",
+              "subtitle",
+              "fit_note_title",
+              "fit_note_body",
+              "tip",
+              "tables",
+              "how_to_measure_title",
+              "how_to_measure"
+            ],
+            "additionalProperties": false
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "enum": [
+                    "about",
+                    "faq",
+                    "shipping",
+                    "privacy",
+                    "terms",
+                    "size-guide"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "endpoint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "title",
+                "subtitle",
+                "endpoint"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "authenticated": {
+            "type": "boolean",
+            "const": false
+          },
+          "user": {
+            "type": "null"
+          },
+          "cart": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "locale",
+          "currency",
+          "settings",
+          "categories",
+          "size_guide",
+          "pages",
+          "authenticated",
+          "user",
+          "cart"
+        ],
+        "additionalProperties": false
+      },
+      "HomeResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDto"
+            }
+          },
+          "featured_products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDto"
+            }
+          },
+          "new_arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDto"
+            }
+          },
+          "best_sellers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "categories",
+          "featured_products",
+          "new_arrivals",
+          "best_sellers"
+        ],
+        "additionalProperties": false
+      },
+      "ProductsResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          },
+          "facets": {
+            "type": "object",
+            "properties": {
+              "all_products_count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "products_count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "products_count"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "available_sizes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "available_colors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "color_code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "color_code"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "active_filter_count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "KHR",
+                  "USD"
+                ]
+              },
+              "exchange_rate": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "all_products_count",
+              "categories",
+              "available_sizes",
+              "available_colors",
+              "active_filter_count",
+              "currency",
+              "exchange_rate"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "data",
+          "meta",
+          "facets"
+        ],
+        "additionalProperties": false
+      },
+      "ProductDetailResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductDetailDto"
+          },
+          "has_purchased": {
+            "type": "boolean",
+            "const": false
+          },
+          "in_wishlist": {
+            "type": "boolean",
+            "const": false
+          },
+          "related_products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "product",
+          "has_purchased",
+          "in_wishlist",
+          "related_products"
+        ],
+        "additionalProperties": false
+      },
+      "SearchSuggestResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "query": {
+            "type": "string"
+          },
+          "popular_searches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "slug"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "image_url": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "compare_at_price": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "compare_at_price_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "is_in_stock": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "image_url",
+                "price",
+                "compare_at_price",
+                "price_cents",
+                "compare_at_price_cents",
+                "category",
+                "is_in_stock"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "query",
+          "popular_searches",
+          "categories",
+          "products",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "FirestoreOrderMirrorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "packed",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "expired",
+              "refunded"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "exchange_rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "subtotal_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "discount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "discount_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shipping_fee_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "shipping_method": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "express"
+            ]
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total_charged_currency_amount": {
+            "type": "number"
+          },
+          "province": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "shipping_carrier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tracking_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shipped_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelled_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "status_color": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "success",
+              "info",
+              "primary",
+              "danger",
+              "gray"
+            ]
+          },
+          "formatted_subtotal": {
+            "type": "string"
+          },
+          "formatted_discount": {
+            "type": "string"
+          },
+          "formatted_shipping": {
+            "type": "string"
+          },
+          "formatted_total": {
+            "type": "string"
+          },
+          "formatted_charged_total": {
+            "type": "string"
+          },
+          "equivalent_khr_amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_equivalent_khr": {
+            "type": "string"
+          },
+          "equivalent_usd_amount": {
+            "type": "number"
+          },
+          "formatted_equivalent_usd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "currency",
+          "exchange_rate",
+          "subtotal_cents",
+          "discount_cents",
+          "discount_code",
+          "shipping_fee_cents",
+          "shipping_method",
+          "total_cents",
+          "total_charged_currency_amount",
+          "province",
+          "items_count",
+          "shipping_carrier",
+          "tracking_number",
+          "paid_at",
+          "shipped_at",
+          "delivered_at",
+          "cancelled_at",
+          "updated_at",
+          "status_label",
+          "status_color",
+          "formatted_subtotal",
+          "formatted_discount",
+          "formatted_shipping",
+          "formatted_total",
+          "formatted_charged_total",
+          "equivalent_khr_amount",
+          "formatted_equivalent_khr",
+          "equivalent_usd_amount",
+          "formatted_equivalent_usd"
+        ],
+        "additionalProperties": false
+      },
+      "FirestorePaymentMirrorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "order_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "order_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "const": "bakong_khqr"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KHR",
+              "USD"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "expired",
+              "failed"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "formatted_amount": {
+            "type": "string"
+          },
+          "is_expired": {
+            "type": "boolean"
+          },
+          "time_remaining_seconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "order_number",
+          "provider",
+          "currency",
+          "amount",
+          "status",
+          "expires_at",
+          "paid_at",
+          "updated_at",
+          "status_label",
+          "formatted_amount",
+          "is_expired",
+          "time_remaining_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "FirestoreDiscountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed_amount",
+              "free_shipping"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "min_spend_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "used_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "formatted_value": {
+            "type": "string"
+          },
+          "formatted_min_spend": {
+            "type": "string"
+          },
+          "is_currently_valid": {
+            "type": "boolean"
+          },
+          "remaining_uses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "value",
+          "min_spend_cents",
+          "max_uses",
+          "used_count",
+          "starts_at",
+          "expires_at",
+          "is_active",
+          "updated_at",
+          "formatted_value",
+          "formatted_min_spend",
+          "is_currently_valid",
+          "remaining_uses"
+        ],
+        "additionalProperties": false
+      },
+      "ValidateDiscountResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NOT_FOUND",
+                  "INACTIVE",
+                  "NOT_STARTED",
+                  "EXPIRED",
+                  "USAGE_LIMIT_REACHED",
+                  "MIN_SPEND_NOT_MET"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirestoreDiscountDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calculated_discount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_calculated_discount": {
+            "type": "string"
+          },
+          "min_spend_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "formatted_min_spend": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "cached",
+          "valid",
+          "reason",
+          "code",
+          "discount",
+          "calculated_discount_cents",
+          "formatted_calculated_discount",
+          "min_spend_cents",
+          "formatted_min_spend"
+        ],
+        "additionalProperties": false
+      },
+      "CacheInvalidateResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "firebase"
+          },
+          "invalidated_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "all",
+                "categories",
+                "products",
+                "settings",
+                "reviews",
+                "orders",
+                "payments",
+                "discounts",
+                "bootstrap",
+                "home"
+              ]
+            }
+          },
+          "cleared_entries": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "invalidated_scopes",
+          "cleared_entries",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Gateway health & Firestore connectivity status",
+        "tags": [
+          "Operational"
+        ],
+        "description": "Reports runtime service status, Firebase project metadata, in-memory cache metrics, and process uptime. Pass ?ping=1 to run a live Firestore connectivity probe.",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "ping",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/bootstrap": {
+      "get": {
+        "summary": "Storefront bootstrap configuration, categories, size guide & pages",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/home": {
+      "get": {
+        "summary": "Storefront home payload (categories, featured, new arrivals, best sellers)",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/categories": {
+      "get": {
+        "summary": "List active storefront categories with published product counts",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CategoryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/categories/{slug}": {
+      "get": {
+        "summary": "Get active category by slug with paginated published products",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "in_stock",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "newest",
+                "price_low",
+                "price_high"
+              ]
+            },
+            "in": "query",
+            "name": "sort",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CategoryDto"
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProductCardDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "products",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/products": {
+      "get": {
+        "summary": "Filter, search, sort & paginate published products with live shop facets",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "category",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "in": "query",
+            "name": "size",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "in": "query",
+            "name": "size[]",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "color",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "in": "query",
+            "name": "min_price",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "in": "query",
+            "name": "max_price",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "in_stock",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "featured",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "new_arrival",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "best_seller",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "newest",
+                "price_low",
+                "price_high"
+              ]
+            },
+            "in": "query",
+            "name": "sort",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/products/{slugOrId}": {
+      "get": {
+        "summary": "Get published product detail by slug or numeric ID",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "slugOrId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/products/{slugOrId}/reviews": {
+      "get": {
+        "summary": "List approved zero-PII reviews for a published product",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "in": "query",
+            "name": "rating",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "verified_only",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "slugOrId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "product": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "average_rating": {
+                          "type": "number"
+                        },
+                        "review_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "name",
+                        "average_rating",
+                        "review_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirebaseReviewDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "product",
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/search/suggest": {
+      "get": {
+        "summary": "Instant storefront autocomplete suggestions",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/settings": {
+      "get": {
+        "summary": "Public allowlisted store settings & currency/shipping configuration",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "km"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "KHR",
+                        "USD"
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StoreBootstrapSettingsDto"
+                    },
+                    "raw": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "locale",
+                    "currency",
+                    "data",
+                    "raw"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/reviews": {
+      "get": {
+        "summary": "Paginated approved zero-PII storefront reviews across products",
+        "tags": [
+          "Storefront"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "product_id",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "in": "query",
+            "name": "rating",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "verified_only",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirebaseReviewDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/orders": {
+      "get": {
+        "summary": "List PII-sanitized mirrored orders",
+        "tags": [
+          "Back-Office (API Key)"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_payment",
+                "paid",
+                "packed",
+                "shipped",
+                "delivered",
+                "cancelled",
+                "expired",
+                "refunded"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "order_currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "province",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "standard",
+                "express"
+              ]
+            },
+            "in": "query",
+            "name": "shipping_method",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirestoreOrderMirrorDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/orders/{number}": {
+      "get": {
+        "summary": "Get single PII-sanitized mirrored order and secret-redacted payments",
+        "tags": [
+          "Back-Office (API Key)"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "number",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FirestoreOrderMirrorDto"
+                    },
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirestorePaymentMirrorDto"
+                      }
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "payments"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/payments": {
+      "get": {
+        "summary": "List secret-redacted mirrored Bakong KHQR payment records",
+        "tags": [
+          "Back-Office (API Key)"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "expired",
+                "failed"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "order_number",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "order_id",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "payment_currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirestorePaymentMirrorDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/discounts": {
+      "get": {
+        "summary": "List mirrored discount/promo rules",
+        "tags": [
+          "Back-Office (API Key)"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "active_only",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "percentage",
+                "fixed_amount",
+                "free_shipping"
+              ]
+            },
+            "in": "query",
+            "name": "type",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "per_page",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "firebase"
+                      ]
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirestoreDiscountDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "cached",
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/discounts/validate": {
+      "get": {
+        "summary": "Validate promo code and compute base KHR discount parity amount",
+        "tags": [
+          "Back-Office (API Key)"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "km"
+              ]
+            },
+            "in": "query",
+            "name": "lang",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KHR",
+                "USD"
+              ]
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    0
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "fresh",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "code",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "subtotal_cents",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "shipping_fee_cents",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "standard",
+                "express"
+              ]
+            },
+            "in": "query",
+            "name": "shipping_method",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "province",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateDiscountResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/firebase/cache/invalidate": {
+      "post": {
+        "summary": "Invalidate selected or all in-memory Firestore cache scopes",
+        "tags": [
+          "Back-Office (API Key)"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "categories",
+                        "products",
+                        "settings",
+                        "reviews",
+                        "orders",
+                        "payments",
+                        "discounts",
+                        "bootstrap",
+                        "home"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheInvalidateResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4000",
+      "description": "Local Development Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Operational",
+      "description": "Health & readiness diagnostics"
+    },
+    {
+      "name": "Storefront",
+      "description": "Public zero-PII catalog, bootstrap & review reads"
+    },
+    {
+      "name": "Back-Office (API Key)",
+      "description": "Protected orders, payments, discounts & cache controls (requires X-API-Key)"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "reset-firebase-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone read-only Firebase Cloud Firestore Gateway API for RESET Store (Fastify v5 + TypeScript + Zod + OpenAPI 3.1 + firebase-admin)",
+  "type": "module",
+  "main": "dist/server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "postbuild": "node -e \"import('node:fs').then(fs=>fs.writeFileSync('dist/server.js','import { startServer } from \\'./src/server.js\\';\\nawait startServer();\\n'))\"",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "openapi:export": "tsx src/scripts/export-openapi.ts",
+    "seed:clean": "tsx src/scripts/seed.ts clean",
+    "seed:demo": "tsx src/scripts/seed.ts demo",
+    "seed:stress": "tsx src/scripts/seed.ts stress",
+    "perf:bench": "tsx src/scripts/perf-bench.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
+    "firebase-admin": "^14.5.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

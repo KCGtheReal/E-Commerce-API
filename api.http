@@ -1,0 +1,135 @@
+### RESET Store — Firebase Cloud Firestore Gateway API (`API/`)
+### Target: http://127.0.0.1:4000
+### Note: Uses VS Code REST Client `$dotenv` for local X-API-Key without embedding secrets.
+
+@baseUrl = http://127.0.0.1:4000
+@apiKey = {{$dotenv GATEWAY_API_KEY}}
+
+### ----------------------------------------------------------------------------
+### 1. Operational & OpenAPI Docs
+### ----------------------------------------------------------------------------
+
+### Health Check (Fast)
+GET {{baseUrl}}/health
+Accept: application/json
+
+### Health Check (Live Firestore Connectivity Ping)
+GET {{baseUrl}}/health?ping=1
+Accept: application/json
+
+### Live OpenAPI 3.1.0 Specification
+GET {{baseUrl}}/openapi.json
+Accept: application/json
+
+### Interactive Swagger UI
+GET {{baseUrl}}/docs
+Accept: text/html
+
+### ----------------------------------------------------------------------------
+### 2. Public Storefront Read Endpoints (Non-PII)
+### ----------------------------------------------------------------------------
+
+### Bootstrap (English + KHR)
+GET {{baseUrl}}/api/firebase/bootstrap
+X-Locale: en
+X-Currency: KHR
+
+### Bootstrap (Khmer + USD + Fresh Cache Bypass)
+GET {{baseUrl}}/api/firebase/bootstrap?fresh=1
+X-Locale: km
+X-Currency: USD
+
+### Home Feed
+GET {{baseUrl}}/api/firebase/home
+X-Locale: en
+X-Currency: KHR
+
+### Categories List
+GET {{baseUrl}}/api/firebase/categories
+X-Locale: en
+
+### Category Detail by Slug
+GET {{baseUrl}}/api/firebase/categories/tees-and-tops?sort=featured&page=1&per_page=12
+X-Locale: en
+X-Currency: KHR
+
+### Products Catalog (All + Facets)
+GET {{baseUrl}}/api/firebase/products?page=1&per_page=12
+X-Locale: en
+X-Currency: KHR
+
+### Products Search & Filters (Khmer + USD + Multi-Size)
+GET {{baseUrl}}/api/firebase/products?q=Heavyweight&size=S,M&in_stock=1&sort=price_low&page=1&per_page=12
+X-Locale: km
+X-Currency: USD
+
+### Product Detail by Slug
+GET {{baseUrl}}/api/firebase/products/reset-raw-edge-heavyweight-tee
+X-Locale: en
+X-Currency: USD
+
+### Product Detail by Numeric ID
+GET {{baseUrl}}/api/firebase/products/1?fresh=1
+X-Locale: km
+X-Currency: KHR
+
+### Product Approved Reviews
+GET {{baseUrl}}/api/firebase/products/reset-raw-edge-heavyweight-tee/reviews?page=1&per_page=10
+
+### Search Autocomplete (Empty -> Popular Searches + Top 4 Categories)
+GET {{baseUrl}}/api/firebase/search/suggest
+X-Locale: en
+
+### Search Autocomplete (Query)
+GET {{baseUrl}}/api/firebase/search/suggest?q=Hoodie
+X-Locale: en
+X-Currency: USD
+
+### Public Allowlisted Store Settings
+GET {{baseUrl}}/api/firebase/settings
+X-Locale: km
+X-Currency: USD
+
+### Storefront Approved Reviews (All Products)
+GET {{baseUrl}}/api/firebase/reviews?verified_only=1&page=1&per_page=12
+
+### ----------------------------------------------------------------------------
+### 3. Protected Back-Office & Cache Controls (Requires X-API-Key)
+### ----------------------------------------------------------------------------
+
+### Orders (Unauthenticated Security Check -> Expect 401 UNAUTHORIZED)
+GET {{baseUrl}}/api/firebase/orders
+Accept: application/json
+
+### Orders List (Authenticated)
+GET {{baseUrl}}/api/firebase/orders?page=1&per_page=15
+X-API-Key: {{apiKey}}
+X-Locale: en
+
+### Order Detail + Associated Secret-Redacted Payments
+GET {{baseUrl}}/api/firebase/orders/RST-20261127-0001
+X-API-Key: {{apiKey}}
+X-Locale: km
+
+### Payments List (Authenticated)
+GET {{baseUrl}}/api/firebase/payments?page=1&per_page=15
+X-API-Key: {{apiKey}}
+
+### Discounts List (Authenticated)
+GET {{baseUrl}}/api/firebase/discounts?active_only=1
+X-API-Key: {{apiKey}}
+X-Currency: USD
+
+### Validate Discount Code (Authenticated)
+GET {{baseUrl}}/api/firebase/discounts/validate?code=RESET10&subtotal_cents=250000&shipping_method=express&province=Phnom%20Penh
+X-API-Key: {{apiKey}}
+X-Currency: KHR
+
+### Invalidate Cache Scopes (Authenticated)
+POST {{baseUrl}}/api/firebase/cache/invalidate
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "scopes": ["categories", "products", "settings"]
+}
